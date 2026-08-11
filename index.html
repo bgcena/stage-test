@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Akamai Staging Test Guide</title>
+<style>
+  /* ---------- Tokens ---------- */
+  :root {
+    --paper: #f5f6f2;
+    --surface: #ffffff;
+    --surface-2: #eef0ec;
+    --ink: #1b2226;
+    --ink-soft: #5b6a70;
+    --border: #dbe0dc;
+    --edge: #1f7fa3;
+    --edge-soft: #e3f0f5;
+    --origin: #a8722e;
+    --origin-soft: #f3e9db;
+    --security: #6f5aa8;
+    --security-soft: #ece8f6;
+    --good: #2f8f52;
+    --good-soft: #e4f3e8;
+    --warn: #b5791b;
+    --warn-soft: #f7ecd8;
+    --danger: #b13d38;
+    --danger-soft: #f6e3e1;
+    --radius: 7px;
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "Consolas", "SFMono-Regular", Menlo, "Liberation Mono", monospace;
+    --shadow: 0 1px 2px rgba(20,30,35,0.06), 0 6px 20px rgba(20,30,35,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #10171b;
+      --surface: #171f23;
+      --surface-2: #1d262b;
+      --ink: #e7edf0;
+      --ink-soft: #93a6ac;
+      --border: #2a373c;
+      --edge: #5fc3e8;
+      --edge-soft: #16333d;
+      --origin: #e0a262;
+      --origin-soft: #3a2c1a;
+      --security: #b39ce8;
+      --security-soft: #2b2340;
+      --good: #62d18d;
+      --good-soft: #16321f;
+      --warn: #e3b455;
+      --warn-soft: #3a2d13;
+      --danger: #f0837c;
+      --danger-soft: #3a1c1a;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #10171b; --surface: #171f23; --surface-2: #1d262b; --ink: #e7edf0; --ink-soft: #93a6ac;
+    --border: #2a373c; --edge: #5fc3e8; --edge-soft: #16333d; --origin: #e0a262; --origin-soft: #3a2c1a;
+    --security: #b39ce8; --security-soft: #2b2340; --good: #62d18d; --good-soft: #16321f;
+    --warn: #e3b455; --warn-soft: #3a2d13; --danger: #f0837c; --danger-soft: #3a1c1a;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+  }
+  :root[data-theme="light"] {
+    --paper: #f5f6f2; --surface: #ffffff; --surface-2: #eef0ec; --ink: #1b2226; --ink-soft: #5b6a70;
+    --border: #dbe0dc; --edge: #1f7fa3; --edge-soft: #e3f0f5; --origin: #a8722e; --origin-soft: #f3e9db;
+    --security: #6f5aa8; --security-soft: #ece8f6; --good: #2f8f52; --good-soft: #e4f3e8;
+    --warn: #b5791b; --warn-soft: #f7ecd8; --danger: #b13d38; --danger-soft: #f6e3e1;
+    --shadow: 0 1px 2px rgba(20,30,35,0.06), 0 6px 20px rgba(20,30,35,0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: light dark; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+  code, pre, kbd { font-family: var(--font-mono); }
+  a { color: var(--edge); }
+  ::selection { background: var(--edge-soft); }
+  :focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; border-radius: 3px; }
+
+  .eyebrow {
+    font-family: var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- App shell ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 20px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar h1 { font-size: 1.15rem; }
+  .topbar .sub { font-size: 0.78rem; color: var(--ink-soft); font-family: var(--font-body); }
+  .topbar-spacer { flex: 1; }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--ink-soft); }
+  .progress-track { width: 110px; height: 6px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--edge); width: 0%; transition: width 0.3s ease; }
+
+  .iconbtn {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink); font-family: var(--font-body); font-size: 0.8rem; font-weight: 600;
+    padding: 7px 12px; border-radius: var(--radius); cursor: pointer;
+  }
+  .iconbtn:hover { border-color: var(--edge); color: var(--edge); }
+
+  .shell { display: grid; grid-template-columns: 240px minmax(0, 760px); gap: 40px; justify-content: center; padding: 28px 20px 100px; }
+  @media (max-width: 880px) { .shell { grid-template-columns: 1fr; } .rail { display: none; } }
+  @media (max-width: 560px) { .hostname-row { flex-wrap: wrap; } .row-remove { flex-basis: 36px; } }
+
+  .rail { position: sticky; top: 68px; align-self: start; max-height: calc(100vh - 90px); overflow-y: auto; }
+  .rail ol { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); }
+  .rail li { position: relative; margin: 0; }
+  .rail a {
+    display: flex; align-items: baseline; gap: 8px;
+    padding: 7px 0 7px 16px; margin-left: -2px; border-left: 2px solid transparent;
+    text-decoration: none; color: var(--ink-soft); font-size: 0.84rem;
+  }
+  .rail a:hover { color: var(--ink); }
+  .rail li.active > a { border-left-color: var(--edge); color: var(--ink); font-weight: 600; }
+  .rail .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ink-soft); }
+  .rail .dot.edge { background: var(--edge); }
+  .rail .dot.origin { background: var(--origin); }
+  .rail .dot.security { background: var(--security); }
+  .rail .check { margin-left: auto; font-size: 0.75rem; color: var(--good); opacity: 0; }
+  .rail li.done .check { opacity: 1; }
+  .rail-hidden { display: none !important; }
+
+  main { min-width: 0; }
+  section.card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 22px; scroll-margin-top: 80px;
+  }
+  section.card > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
+  section.card h2 { font-size: 1.28rem; }
+  .stage-chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 20px;
+    white-space: nowrap; margin-top: 2px;
+  }
+  .stage-chip.edge { background: var(--edge-soft); color: var(--edge); }
+  .stage-chip.origin { background: var(--origin-soft); color: var(--origin); }
+  .stage-chip.neutral { background: var(--surface-2); color: var(--ink-soft); }
+  .stage-chip.security { background: var(--security-soft); color: var(--security); }
+
+  .lede { color: var(--ink-soft); margin: 4px 0 18px; max-width: 62ch; }
+  p { max-width: 66ch; }
+  section.card p, section.card ul, section.card ol { max-width: 62ch; }
+
+  .field-row { display: flex; flex-wrap: wrap; gap: 16px; }
+  .field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 220px; }
+  .field label { font-size: 0.76rem; font-weight: 700; color: var(--ink-soft); }
+  .field input[type="text"] {
+    font-family: var(--font-mono); font-size: 0.88rem; padding: 9px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--paper); color: var(--ink);
+  }
+  .field .hint { font-size: 0.72rem; color: var(--ink-soft); }
+  .field input[type="text"]:focus { border-color: var(--edge); }
+
+  .hostname-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: nowrap; padding: 12px 0; border-bottom: 1px dashed var(--border); }
+  .hostname-row:first-of-type { padding-top: 0; }
+  .hostname-row .field { flex: 1 1 0; min-width: 0; }
+  .hostname-row .field input { width: 100%; min-width: 0; }
+  .row-remove {
+    flex: 0 0 36px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-soft);
+    width: 36px; height: 36px; border-radius: var(--radius); cursor: pointer; font-size: 1.1rem; line-height: 1;
+  }
+  .row-remove:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+  .row-remove:disabled { opacity: 0.3; cursor: not-allowed; }
+  #add-hostname-btn { margin-top: 12px; }
+
+  .bulk {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px;
+  }
+  .bulk > label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+  .bulk textarea {
+    width: 100%; font-family: var(--font-mono); font-size: 0.83rem; padding: 9px 10px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--paper); color: var(--ink); resize: vertical; min-height: 84px;
+  }
+  .bulk textarea:focus { border-color: var(--edge); }
+  .bulk-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .bulk-actions .hint { font-size: 0.72rem; color: var(--ink-soft); flex: 1 1 260px; }
+
+  .entry-block { padding: 16px 0; border-top: 1px dashed var(--border); }
+  .entry-block:first-child { border-top: none; padding-top: 0; }
+  .entry-label {
+    font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); margin-bottom: 8px;
+    text-transform: uppercase; letter-spacing: 0.06em;
+  }
+
+  .toggles { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border); }
+  .switchline { display: flex; align-items: flex-start; gap: 10px; max-width: 320px; }
+  .switchline input { margin-top: 4px; }
+  .switchline .t { font-size: 0.86rem; font-weight: 600; }
+  .switchline .d { font-size: 0.76rem; color: var(--ink-soft); }
+
+  .segmented { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .segmented button {
+    font-family: var(--font-body); font-size: 0.8rem; font-weight: 600; padding: 7px 14px;
+    border: none; background: var(--surface); color: var(--ink-soft); cursor: pointer; border-right: 1px solid var(--border);
+  }
+  .segmented button:last-child { border-right: none; }
+  .segmented button[aria-pressed="true"] { background: var(--edge); color: white; }
+
+  .codeblock {
+    position: relative; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+    margin: 10px 0; overflow-x: auto;
+  }
+  .codeblock pre { margin: 0; padding: 12px 46px 12px 14px; font-size: 0.83rem; white-space: pre; color: var(--ink); }
+  .copybtn {
+    position: absolute; top: 8px; right: 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em;
+    text-transform: uppercase; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink-soft); cursor: pointer;
+  }
+  .copybtn:hover { color: var(--edge); border-color: var(--edge); }
+  .copybtn.copied { color: var(--good); border-color: var(--good); }
+
+  .resolve-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 8px 0 4px; }
+  .resolvebtn {
+    font-family: var(--font-body); font-size: 0.76rem; font-weight: 700; padding: 6px 12px;
+    border-radius: var(--radius); border: 1px solid var(--edge); background: var(--edge-soft); color: var(--edge); cursor: pointer;
+  }
+  .resolvebtn:hover { background: var(--edge); color: white; }
+  .resolvebtn:disabled { opacity: 0.6; cursor: progress; }
+  .resolve-hint { font-size: 0.74rem; color: var(--ink-soft); }
+  .dns-result {
+    margin: 8px 0 14px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2);
+    border: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.82rem; white-space: pre-wrap;
+  }
+  .dns-result.err { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+
+  .note {
+    display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--radius); font-size: 0.86rem;
+    background: var(--surface-2); border: 1px solid var(--border); margin: 12px 0;
+  }
+  .note .n-label { font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; flex: none; padding-top: 1px; }
+  .note.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--border)); }
+  .note.warn .n-label { color: var(--warn); }
+  .note.security { background: var(--security-soft); border-color: color-mix(in srgb, var(--security) 35%, var(--border)); }
+  .note.security .n-label { color: var(--security); }
+
+  .step-complete { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border); font-size: 0.85rem; }
+
+  .bot-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--radius); background: var(--security-soft); border: 1px solid color-mix(in srgb, var(--security) 35%, var(--border)); margin-top: 16px; }
+  .bot-card .glyph { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--security); color: white; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; }
+
+  footer.sources { max-width: 62ch; margin: 30px auto 0; padding-top: 18px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--ink-soft); }
+  footer.sources a { display: block; margin-top: 4px; word-break: break-all; }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 20px; font-size: 0.82rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  @media print {
+    .topbar, .rail, .copybtn, .iconbtn, .step-complete, .toast { display: none !important; }
+    .shell { display: block; padding: 0; }
+    section.card { box-shadow: none; border: none; border-bottom: 1px solid #ccc; border-radius: 0; page-break-inside: avoid; }
+    body { background: white; color: black; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>Akamai Staging Test Guide</h1>
+    <div class="sub">Fill in the details once to generate staging test instructions &mdash; copy as text or export as PDF to send to a customer.</div>
+  </div>
+  <div class="topbar-spacer"></div>
+  <div class="progress-wrap">
+    <span id="progress-label">0 / 5 steps</span>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+  <button class="iconbtn" id="copyall-btn" type="button" title="Copy the full instructions as plain text">Copy All</button>
+  <button class="iconbtn" id="theme-toggle" type="button" title="Toggle color theme">Theme</button>
+  <button class="iconbtn" id="print-btn" type="button" title="Opens the print dialog — choose &quot;Save as PDF&quot; to export">Export PDF</button>
+</div>
+
+<div class="shell">
+
+  <nav class="rail" aria-label="Guide sections">
+    <ol id="rail-list">
+      <li data-target="config"><a href="#config"><span class="dot"></span>Setup</a><span class="check">✓</span></li>
+      <li data-target="step1" data-progress="step1"><a href="#step1"><span class="dot edge"></span>1. Resolve staging IP</a><span class="check">✓</span></li>
+      <li data-target="step2" data-progress="step2"><a href="#step2"><span class="dot"></span>2. Point machine to staging</a><span class="check">✓</span></li>
+      <li data-target="step3" data-progress="step3"><a href="#step3"><span class="dot edge"></span>3. Confirm you're on staging</a><span class="check">✓</span></li>
+      <li data-target="step4" data-progress="step4"><a href="#step4"><span class="dot"></span>4. Functional testing</a><span class="check">✓</span></li>
+      <li data-target="security" data-progress="step5" class="rail-hidden" id="rail-security"><a href="#security"><span class="dot security"></span>5. Security config</a><span class="check">✓</span></li>
+      <li data-target="sources"><a href="#sources"><span class="dot"></span>Sources</a><span class="check">✓</span></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section class="card" id="config">
+      <header><h2>Setup</h2><span class="stage-chip neutral">Applies to every step</span></header>
+      <p class="lede">Fill this in once — every command below updates to match. Add a row per hostname if the property has more than one.</p>
+
+      <div class="bulk">
+        <label for="bulk-input">Bulk add &mdash; paste a list</label>
+        <textarea id="bulk-input" spellcheck="false" placeholder="Paste lines in whatever shape you have them, e.g.
+www.example.com
+shop.example.com    shop.example.com.edgekey.net
+api.example.com.  IN CNAME  api.example.com.edgekey.net
+| cdn.example.com | cdn.example.com.edgekey.net | ehn_123 |
+
+…or paste the Property Hostnames table straight out of Control Center:
+img.example.com
+Multiple certificates
+Manage in CPS
+Validated
+img.example.com.edgekey.net"></textarea>
+        <div class="bulk-actions">
+          <button class="iconbtn" id="bulk-parse-btn" type="button">Parse &amp; fill</button>
+          <button class="iconbtn" id="bulk-clip-btn" type="button" title="Read the clipboard directly">Read clipboard</button>
+          <span class="hint">Pasting into the box fills the rows automatically. An edge hostname is paired with its hostname whether it sits on the same line or a few lines below it &mdash; so a copy of the Control Center <strong>Property Hostnames</strong> table works as-is. Surrounding text, numbering, table pipes, <code>IN CNAME</code> and status text such as <code>Multiple certificates</code> / <code>Manage in CPS</code> / <code>Validated</code> are ignored.</span>
+        </div>
+      </div>
+
+      <div id="hostname-rows"></div>
+      <button class="iconbtn" id="add-hostname-btn" type="button">+ Add hostname</button>
+
+      <div class="toggles">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px;">Your OS</div>
+          <div class="segmented" role="group" aria-label="Operating system">
+            <button type="button" data-os="windows" aria-pressed="true">Windows</button>
+            <button type="button" data-os="mac" aria-pressed="false">macOS</button>
+            <button type="button" data-os="linux" aria-pressed="false">Linux</button>
+          </div>
+        </div>
+        <label class="switchline">
+          <input type="checkbox" id="toggle-gtm" />
+          <span><span class="t">Uses GTM or China CDN</span><br /><span class="d">Hostname resolves to a CNAME before the edge hostname — adds a lookup step</span></span>
+        </label>
+        <label class="switchline">
+          <input type="checkbox" id="toggle-security" />
+          <span><span class="t">Has a Security Configuration</span><br /><span class="d">App &amp; API Protector / WAF is also attached — adds Section 5</span></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" id="prereqs" style="display:none;">
+      <header><h2>Prerequisites</h2><span class="stage-chip neutral">Before you start</span></header>
+      <ul>
+        <li>The property version you want to test is <strong>activated on the staging network</strong> (not just saved as a draft).</li>
+        <li>If the property uses a <strong>custom HTTPS certificate</strong>, it's been manually pushed to staging — CPS-managed certificates deploy to production by default and won't be on staging automatically.</li>
+        <li>You have permission to edit your machine's hosts file (admin/root), and you're <strong>not connected over VPN</strong> — VPN clients frequently override hosts-file entries and DNS, which silently defeats this whole test.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="step1">
+      <header><h2>1. Resolve the staging edge server IP</h2><span class="stage-chip edge">Edge</span></header>
+      <p class="lede">Insert <code>-staging</code> right before the final <code>.net</code> in the edge hostname — that's the staging edge hostname. Suggested tool: <code>nslookup</code> (works the same on Windows, macOS and Linux).</p>
+
+      <div class="resolve-row">
+        <button type="button" class="resolvebtn" id="resolve-all-btn">Resolve all now</button>
+        <span class="resolve-hint">Live lookup via Google Public DNS &mdash; auto-fills the Staging IP field(s) above &mdash; also runs automatically when you leave the Edge hostname field</span>
+      </div>
+
+      <div id="step1-entries"></div>
+
+      <div class="step-complete">
+        <input type="checkbox" data-step="step1" id="done-step1" />
+        <label for="done-step1">I've resolved the staging IP(s)</label>
+      </div>
+    </section>
+
+    <section class="card" id="step2">
+      <header><h2>2. Point your machine at staging</h2><span class="stage-chip neutral">Client</span></header>
+      <p class="lede">Redirect only your own machine — this never touches public DNS or affects other users.</p>
+
+      <p>Open your hosts file:</p>
+      <div class="codeblock"><pre id="hosts-path"></pre><button class="copybtn" data-copy="hosts-path">Copy</button></div>
+      <p>Add one line per hostname at the bottom, in the format <code>&lt;staging IP&gt;&nbsp;&nbsp;&lt;production hostname&gt;</code> &mdash; copy the whole block below as-is:</p>
+      <div class="codeblock"><pre id="cmd-hosts-entries"></pre><button class="copybtn" data-copy="cmd-hosts-entries">Copy</button></div>
+      <p>Save the file, then flush your DNS cache:</p>
+      <div class="codeblock"><pre id="cmd-flush-dns"></pre><button class="copybtn" data-copy="cmd-flush-dns">Copy</button></div>
+
+      <div class="note">
+        <span class="n-label">Remember</span>
+        <span>Remove these hosts-file lines once testing is done — leaving them in place will keep pinning you to staging even after production go-live.</span>
+      </div>
+
+      <div class="step-complete">
+        <input type="checkbox" data-step="step2" id="done-step2" />
+        <label for="done-step2">Hosts file updated and DNS flushed</label>
+      </div>
+    </section>
+
+    <section class="card" id="step3">
+      <header><h2>3. Confirm you're actually hitting staging</h2><span class="stage-chip edge">Edge</span></header>
+      <p class="lede">A page loading isn't proof — it may be answering from origin directly. Check the response headers.</p>
+
+      <div id="step3-entries"></div>
+
+      <div class="note">
+        <span class="n-label">Look for</span>
+        <span>The <code>X-Akamai-Staging</code> header in the response. A value of <code>ESSL</code> or <code>EdgeSuite</code> confirms the request was served from Akamai's staging network. If the header is missing, you're not hitting staging — recheck the hosts-file entry and staging IP from Step 2.</span>
+      </div>
+
+      <p style="font-size:0.86rem;color:var(--ink-soft);">Enhanced Debug (<code>Akamai-Debug</code> header, shown above) needs an auth token from your Akamai account team and returns richer diagnostics if you have one.</p>
+
+      <div class="step-complete">
+        <input type="checkbox" data-step="step3" id="done-step3" />
+        <label for="done-step3">Confirmed via response headers</label>
+      </div>
+    </section>
+
+    <section class="card" id="step4">
+      <header><h2>4. Functional testing</h2><span class="stage-chip origin">End to end</span></header>
+      <p class="lede">Test against your real production hostname — never the edge hostname directly — so the flow matches what users will actually hit.</p>
+      <p>Check the site's functionality end to end — what to cover depends on the site itself, so use your judgment rather than a fixed checklist.</p>
+      <p>When you're done: remove the hosts-file entry, flush DNS again, and confirm the site returns to normal. If everything checked out, you're clear to activate the property — and certificate, if custom — on production.</p>
+
+      <div class="step-complete">
+        <input type="checkbox" data-step="step4" id="done-step4" />
+        <label for="done-step4">Functional testing complete, hosts entry removed</label>
+      </div>
+    </section>
+
+    <section class="card" id="security" style="display:none;">
+      <header><h2>5. Testing the security configuration</h2><span class="stage-chip security">App &amp; API Protector</span></header>
+      <p class="lede">A security configuration is activated and tested separately from the property itself.</p>
+
+      <ul>
+        <li>The security configuration must be <strong>activated on staging</strong> first.</li>
+        <li>You need admin rights to edit the hosts file, and again — <strong>avoid testing over VPN</strong>.</li>
+        <li>Familiarity with <code>dig</code>/<code>ping</code>, or a tool like <code>curl</code>/wfetch, is assumed below.</li>
+      </ul>
+
+      <p><strong>Get a fresh staging IP.</strong> Resolve the CNAME chain, then insert <code>-staging</code> and resolve again — repeated below for each hostname:</p>
+
+      <div id="security-entries"></div>
+
+      <p><strong>Test against staging, mimicking real production traffic as closely as possible</strong> — realistic paths, headers, and payloads matter here, since WAF and bot rules react to traffic patterns, not just the URL.</p>
+
+      <div class="note security">
+        <span class="n-label">Next step</span>
+        <span>Once staging results look right, activate the security configuration on production.</span>
+      </div>
+
+      <div class="bot-card">
+        <span class="glyph">B</span>
+        <div>
+          <div style="font-weight:700;font-size:0.88rem;">Related: Bot Manager</div>
+          <div style="font-size:0.82rem;color:var(--ink-soft);margin-top:2px;">Distinguishes helpful bots (search crawlers) from harmful ones (credential stuffing, account takeover) instead of blocking all automated traffic outright. It's a separate product with no staging test flow of its own — worth knowing about if bot-driven traffic patterns affect this property. See the source link below to get started or compare it against web-scraping and account-abuse protection.</div>
+        </div>
+      </div>
+
+      <div class="step-complete">
+        <input type="checkbox" data-step="step5" id="done-step5" />
+        <label for="done-step5">Security configuration verified on staging</label>
+      </div>
+    </section>
+
+    <footer class="sources" id="sources">
+      <div class="eyebrow" style="margin-bottom:6px;">Sources</div>
+      <a href="https://techdocs.akamai.com/property-mgr/docs/test-https" target="_blank" rel="noopener">Property Manager — Test your property</a>
+      <a href="https://techdocs.akamai.com/app-api-protector/docs/test-security-config" target="_blank" rel="noopener">App &amp; API Protector — Test a security configuration</a>
+      <a href="https://techdocs.akamai.com/bot-manager/docs/welcome" target="_blank" rel="noopener">Bot Manager — Welcome</a>
+    </footer>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+
+  var gtmToggle = $("toggle-gtm"), securityToggle = $("toggle-security");
+  var securitySection = $("security"), railSecurity = $("rail-security");
+  var osButtons = document.querySelectorAll(".segmented button");
+  var currentOS = "windows";
+
+  // ---- hostname rows (dynamic, one per hostname on the property) ----
+  var hostnameRowsEl = $("hostname-rows");
+  var rowIds = [0];
+  var nextRowId = 1;
+
+  function buildRows() {
+    var saved = {};
+    rowIds.forEach(function (id) {
+      var h = $("hostname-" + id), e = $("edgehost-" + id), i = $("stagingip-" + id);
+      if (h) saved[id] = { host: h.value, edge: e.value, ip: i.value };
+    });
+
+    hostnameRowsEl.innerHTML = "";
+    rowIds.forEach(function (id) {
+      var row = document.createElement("div");
+      row.className = "hostname-row";
+      row.setAttribute("data-row", id);
+      row.innerHTML =
+        '<div class="field">' +
+          '<label for="hostname-' + id + '">Production hostname</label>' +
+          '<input type="text" id="hostname-' + id + '" placeholder="www.example.com" spellcheck="false" />' +
+          '<span class="hint">The hostname end users/browsers will use</span>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="edgehost-' + id + '">Edge hostname</label>' +
+          '<input type="text" id="edgehost-' + id + '" placeholder="www.example.com.edgekey.net" spellcheck="false" />' +
+          '<span class="hint">From Property Manager &rarr; Property Hostnames panel</span>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="stagingip-' + id + '">Staging IP <span style="font-weight:400;color:var(--ink-soft);">(fill in after Step 1)</span></label>' +
+          '<input type="text" id="stagingip-' + id + '" placeholder="e.g. 23.45.67.89" spellcheck="false" />' +
+          '<span class="hint">Auto-fills once resolved below</span>' +
+        '</div>' +
+        '<button type="button" class="row-remove" data-remove="' + id + '" title="Remove this hostname">&times;</button>';
+      hostnameRowsEl.appendChild(row);
+      if (saved[id]) {
+        $("hostname-" + id).value = saved[id].host;
+        $("edgehost-" + id).value = saved[id].edge;
+        $("stagingip-" + id).value = saved[id].ip;
+      }
+      row.querySelectorAll('input[type="text"]').forEach(function (el) {
+        el.addEventListener("input", render);
+      });
+      var edgeInput = $("edgehost-" + id);
+      edgeInput.addEventListener("blur", function () {
+        if (edgeInput.value.trim()) resolveEntry(id);
+      });
+    });
+    var removeBtns = hostnameRowsEl.querySelectorAll(".row-remove");
+    removeBtns.forEach(function (btn) {
+      btn.disabled = rowIds.length <= 1;
+      btn.addEventListener("click", function () {
+        if (rowIds.length <= 1) return;
+        var id = parseInt(btn.getAttribute("data-remove"), 10);
+        rowIds = rowIds.filter(function (r) { return r !== id; });
+        buildRows();
+        render();
+      });
+    });
+  }
+
+  $("add-hostname-btn").addEventListener("click", function () {
+    rowIds.push(nextRowId++);
+    buildRows();
+    render();
+  });
+
+  // ---- bulk paste parsing ----
+  // Known Akamai edge-hostname suffixes. Used to work out which token on a line is
+  // the edge hostname when a line carries both, in either order.
+  var EDGE_SUFFIXES = [
+    ".edgekey.net", ".edgesuite.net", ".edgekey-staging.net", ".edgesuite-staging.net",
+    ".akamaiedge.net", ".akamaized.net", ".akamaized-staging.net", ".akamaihd.net",
+    ".akadns.net", ".akamai.net", ".edgecompute.app"
+  ];
+
+  // A domain-ish token: two or more dot-separated labels, optionally wildcarded.
+  // Deliberately loose — the plausibility filter below does the real rejecting.
+  var HOST_RE = /(?:\*\.)?[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?)+\.?/g;
+
+  function isEdgeHost(h) {
+    var l = h.toLowerCase();
+    return EDGE_SUFFIXES.some(function (s) { return l.slice(-s.length) === s; });
+  }
+
+  // "www.example.com.edgekey.net" -> "www.example.com". Returns "" when the token
+  // carries no known edge suffix.
+  function stripEdgeSuffix(h) {
+    var l = h.toLowerCase();
+    for (var i = 0; i < EDGE_SUFFIXES.length; i++) {
+      var s = EDGE_SUFFIXES[i];
+      if (l.slice(-s.length) === s) return h.slice(0, h.length - s.length);
+    }
+    return "";
+  }
+
+  // Common file extensions that would otherwise read as a TLD.
+  var NOT_TLD = /^(txt|log|json|csv|xlsx?|docx?|pdf|zip|png|jpe?g|gif|svg|html?|js|css|md|ya?ml|sh|py|ini|conf|cfg|exe|msi|pem|crt|key|cer)$/i;
+
+  // Rejects IPs, version numbers, "e.g.", filenames and other dotted noise so that
+  // prose around the hostnames doesn't turn into rows.
+  function isPlausibleHost(t) {
+    if (!t || t.indexOf(".") === -1) return false;
+    if (/^[\d.]+$/.test(t)) return false;
+    var labels = t.split(".");
+    if (labels.length < 2) return false;
+    var tld = labels[labels.length - 1];
+    if (NOT_TLD.test(tld)) return false;
+    return /^[A-Za-z]{2,}$/.test(tld);
+  }
+
+  // Parses a pasted list into { host, edge } pairs. Handles both same-line shapes
+  // ("host  host.edgekey.net", table rows, IN CNAME records) and the block shape you
+  // get when copying the Property Hostnames table out of Control Center, where the
+  // edge hostname sits several lines below its hostname with certificate/status text
+  // in between.
+  function parseBulk(text) {
+    var out = [];
+    var seen = {};
+    var orphanEdges = [];
+    var hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+
+    function addPair(host, edge) {
+      var key = host.toLowerCase();
+      if (hasOwn(seen, key)) {
+        // Same host seen again — a later line may carry the edge hostname the
+        // first occurrence lacked, so fill it in rather than dropping it.
+        if (edge && !out[seen[key]].edge) out[seen[key]].edge = edge;
+        return;
+      }
+      seen[key] = out.length;
+      out.push({ host: host, edge: edge });
+    }
+
+    String(text).split(/\r?\n/).forEach(function (line) {
+      // Table pipes, commas and semicolons behave as plain separators.
+      var tokens = (line.replace(/[|,;]+/g, " ").match(HOST_RE) || [])
+        .map(function (t) { return t.replace(/\.+$/, ""); })
+        .filter(isPlausibleHost);
+      if (!tokens.length) return;
+
+      var edges = tokens.filter(isEdgeHost);
+      var hosts = tokens.filter(function (t) { return !isEdgeHost(t); });
+
+      if (hosts.length) {
+        addPair(hosts[0], edges.length ? edges[0] : "");
+        for (var h = 1; h < hosts.length; h++) addPair(hosts[h], "");
+        // Any further edge hostnames on this line belong to something else.
+        for (var e = 1; e < edges.length; e++) orphanEdges.push({ edge: edges[e], after: out.length });
+      } else {
+        // Edge hostnames only — remember where in the stream they appeared so they
+        // can be matched back to a hostname below.
+        edges.forEach(function (edge) { orphanEdges.push({ edge: edge, after: out.length }); });
+      }
+    });
+
+    orphanEdges.forEach(function (o) {
+      var base = stripEdgeSuffix(o.edge);
+      var key = base.toLowerCase();
+      var i;
+
+      // 1. The Akamai default convention: host.edgekey.net belongs to host.
+      if (base && hasOwn(seen, key) && !out[seen[key]].edge) {
+        out[seen[key]].edge = o.edge;
+        return;
+      }
+      // 2. The hostname immediately above it — covers shared or custom edge
+      //    hostnames and wildcard hostnames, where the names don't line up.
+      if (o.after > 0 && !out[o.after - 1].edge) {
+        out[o.after - 1].edge = o.edge;
+        return;
+      }
+      // 3. Any earlier hostname still missing an edge hostname.
+      for (i = 0; i < o.after; i++) {
+        if (!out[i].edge) { out[i].edge = o.edge; return; }
+      }
+      // 4. Nothing to attach to — derive the hostname from the edge hostname so a
+      //    list of edge hostnames alone still produces usable rows. An edge hostname
+      //    is never left sitting in the Production hostname column.
+      if (base && isPlausibleHost(base) && !hasOwn(seen, key)) addPair(base, o.edge);
+    });
+
+    return out;
+  }
+
+  // A staging edge hostname pastes in just as well as a production one — the guide
+  // adds -staging itself, so strip it to avoid ".edgekey-staging-staging.net".
+  function productionEdge(edge) {
+    return edge.replace(/-staging(\.net)$/i, "$1");
+  }
+
+  function applyBulk(text) {
+    var pairs = parseBulk(text);
+    if (!pairs.length) {
+      showToast("No hostnames found in that text");
+      return;
+    }
+
+    // Rebuild the row set from scratch so the rows match the pasted list exactly.
+    // Fresh ids mean buildRows() carries nothing over from the replaced rows.
+    rowIds = pairs.map(function () { return nextRowId++; });
+    lastResolveText = {};
+    resolveInFlight = {};
+    buildRows();
+    pairs.forEach(function (p, i) {
+      $("hostname-" + rowIds[i]).value = p.host;
+      $("edgehost-" + rowIds[i]).value = p.edge ? productionEdge(p.edge) : "";
+    });
+    render();
+
+    // Filling the edge hostname by hand kicks off a lookup on blur; do the same here
+    // so Step 1's staging IPs are ready without clicking through every row.
+    var withEdge = 0;
+    pairs.forEach(function (p, i) {
+      if (!p.edge) return;
+      withEdge += 1;
+      resolveEntry(rowIds[i]);
+    });
+
+    showToast("Filled " + pairs.length + (pairs.length === 1 ? " hostname" : " hostnames") +
+              " — " + withEdge + " with an edge hostname" +
+              (withEdge ? ", resolving staging IPs…" : ""));
+  }
+
+  // ---- bulk paste wiring ----
+  var bulkInput = $("bulk-input");
+
+  // Pasting straight into the box fills the rows without a second click.
+  bulkInput.addEventListener("paste", function (e) {
+    var text = e.clipboardData && e.clipboardData.getData("text");
+    if (!text) return;
+    e.preventDefault();
+    bulkInput.value = text;
+    applyBulk(text);
+  });
+
+  $("bulk-parse-btn").addEventListener("click", function () {
+    if (!bulkInput.value.trim()) { showToast("Paste a list into the box first"); return; }
+    applyBulk(bulkInput.value);
+  });
+
+  $("bulk-clip-btn").addEventListener("click", function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      bulkInput.focus();
+      showToast("Clipboard read unavailable — paste into the box instead");
+      return;
+    }
+    navigator.clipboard.readText().then(function (text) {
+      if (!text || !text.trim()) { showToast("Clipboard is empty"); return; }
+      bulkInput.value = text;
+      applyBulk(text);
+    }, function () {
+      bulkInput.focus();
+      showToast("Clipboard blocked — paste into the box instead");
+    });
+  });
+
+  function getEntries() {
+    return rowIds.map(function (id, i) {
+      var hostRaw = ($("hostname-" + id).value || "").trim();
+      var edgeRaw = ($("edgehost-" + id).value || "").trim();
+      return {
+        id: id,
+        n: i,
+        host: hostRaw || "www.example.com",
+        edge: edgeRaw || "www.example.com.edgekey.net",
+        ip: ($("stagingip-" + id).value || "").trim(),
+        hasInput: !!(hostRaw || edgeRaw)
+      };
+    });
+  }
+
+  function setEntryIp(id, ip) {
+    var el = $("stagingip-" + id);
+    if (el) el.value = ip;
+  }
+
+  function stagingEdge(edgeHost) {
+    return edgeHost.replace(/\.net\s*$/i, "-staging.net");
+  }
+
+  function hostsPath() {
+    if (currentOS === "windows") return "C:\\Windows\\System32\\drivers\\etc\\hosts";
+    if (currentOS === "mac") return "/private/etc/hosts";
+    return "/etc/hosts";
+  }
+  function flushCmd() {
+    if (currentOS === "windows") return "ipconfig /flushdns";
+    if (currentOS === "mac") return "sudo killall -HUP mDNSResponder";
+    return "sudo resolvectl flush-caches   # command varies by distro/resolver";
+  }
+  function entryLabel(e, entries) {
+    return entries.length > 1 ? ("Hostname " + (e.n + 1) + ": " + e.host) : e.host;
+  }
+
+  // ---- Step 1 resolution state (persists across re-renders) ----
+  var lastResolveText = {};
+  var resolveInFlight = {};
+
+  function resolveEntry(id) {
+    if (resolveInFlight[id]) return;
+    var hostEl = $("hostname-" + id), edgeEl = $("edgehost-" + id);
+    if (!hostEl || !edgeEl) return;
+    var host = (hostEl.value || "").trim() || "www.example.com";
+    var edge = (edgeEl.value || "").trim() || "www.example.com.edgekey.net";
+    var stagingHost = stagingEdge(edge);
+    resolveInFlight[id] = true;
+
+    var box = $("dns-result-edge-" + id);
+    if (box) { box.hidden = false; box.classList.remove("err"); box.textContent = "Looking up " + stagingHost + " …"; }
+
+    var prefixPromise = gtmToggle.checked
+      ? dohLookup(host).then(function (json) { return formatDohAnswer(host, json).text + "\n\n"; }).catch(function () { return ""; })
+      : Promise.resolve("");
+
+    prefixPromise.then(function (prefix) {
+      return dohLookup(stagingHost).then(function (json) {
+        var result = formatDohAnswer(stagingHost, json);
+        lastResolveText[id] = { text: prefix + result.text, err: false };
+        if (result.ips.length) setEntryIp(id, result.ips[0]);
+        resolveInFlight[id] = false;
+        render();
+      });
+    }).catch(function (err) {
+      lastResolveText[id] = { text: "Couldn't resolve automatically (" + err.message + "). Run the command above manually instead — needs internet access.", err: true };
+      resolveInFlight[id] = false;
+      render();
+    });
+  }
+
+  function buildStep1() {
+    var entries = getEntries();
+    var html = "";
+    entries.forEach(function (e) {
+      var stagingHost = stagingEdge(e.edge);
+      var saved = lastResolveText[e.id];
+      html += '<div class="entry-block">';
+      if (entries.length > 1) html += '<div class="entry-label">' + esc(entryLabel(e, entries)) + '</div>';
+      html +=
+        '<div class="codeblock"><pre id="cmd-resolve-staging-' + e.id + '">' + esc("nslookup " + stagingHost) + '</pre><button class="copybtn" data-copy="cmd-resolve-staging-' + e.id + '">Copy</button></div>' +
+        '<div class="dns-result' + (saved && saved.err ? ' err' : '') + '" id="dns-result-edge-' + e.id + '"' + (saved ? '' : ' hidden') + '>' + esc(saved ? saved.text : '') + '</div>' +
+      '</div>';
+    });
+    $("step1-entries").innerHTML = html;
+  }
+
+  function buildStep2(entries) {
+    $("hosts-path").textContent = hostsPath();
+    var lines = entries.map(function (e) {
+      return (e.ip || "<STAGING_IP>") + "    " + e.host;
+    });
+    $("cmd-hosts-entries").textContent = lines.join("\n");
+    $("cmd-flush-dns").textContent = flushCmd();
+  }
+
+  function buildStep3(entries) {
+    var html = "";
+    entries.forEach(function (e) {
+      html += '<div class="entry-block"><div class="entry-label">' + esc(entryLabel(e, entries)) + '</div>' +
+        '<div class="codeblock"><pre>' + esc('curl -sD - -o /dev/null https://' + e.host + '/') + '</pre><button class="copybtn" data-copy-text="' + esc('curl -sD - -o /dev/null https://' + e.host + '/') + '">Copy</button></div>' +
+        '<div class="codeblock"><pre>' + esc('curl -sD - -o /dev/null -H "Akamai-Debug: <ENHANCED_DEBUG_TOKEN>" https://' + e.host + '/') + '</pre><button class="copybtn" data-copy-text="' + esc('curl -sD - -o /dev/null -H "Akamai-Debug: <ENHANCED_DEBUG_TOKEN>" https://' + e.host + '/') + '">Copy</button></div>' +
+      '</div>';
+    });
+    $("step3-entries").innerHTML = html;
+  }
+
+  function buildSecurity(entries) {
+    var html = "";
+    entries.forEach(function (e) {
+      var stagingHost = stagingEdge(e.edge);
+      var ip = e.ip || "<STAGING_IP>";
+      html += '<div class="entry-block"><div class="entry-label">' + esc(entryLabel(e, entries)) + '</div>' +
+        '<div class="codeblock"><pre id="cmd-sec-dig1-' + e.id + '">' + esc("dig " + e.host + "        # note the CNAME it returns") + '</pre><button class="copybtn" data-copy="cmd-sec-dig1-' + e.id + '">Copy</button></div>' +
+        '<div class="resolve-row">' +
+          '<button type="button" class="resolvebtn" data-resolve="sec1" data-row="' + e.id + '">Resolve now</button>' +
+          '<span class="resolve-hint">Live lookup via Google Public DNS</span>' +
+        '</div>' +
+        '<div class="dns-result" id="dns-result-sec1-' + e.id + '" hidden></div>' +
+        '<div class="codeblock"><pre id="cmd-sec-dig2-' + e.id + '">' + esc("dig " + stagingHost + "        # gives the staging A record / IP") + '</pre><button class="copybtn" data-copy="cmd-sec-dig2-' + e.id + '">Copy</button></div>' +
+        '<div class="resolve-row">' +
+          '<button type="button" class="resolvebtn" data-resolve="sec2" data-row="' + e.id + '">Resolve now</button>' +
+          '<span class="resolve-hint">Live lookup via Google Public DNS &mdash; fills in the Staging IP field</span>' +
+        '</div>' +
+        '<div class="dns-result" id="dns-result-sec2-' + e.id + '" hidden></div>' +
+        '<p style="margin-top:10px;"><strong>Spoof the hostname to the staging IP</strong> — either edit the hosts file as in Step 2, or skip the hosts file entirely and pass the Host header directly:</p>' +
+        '<div class="codeblock"><pre id="cmd-sec-curl-host-' + e.id + '">' + esc('curl -v -H "Host: ' + e.host + '" "http://' + ip + '/"') + '</pre><button class="copybtn" data-copy="cmd-sec-curl-host-' + e.id + '">Copy</button></div>' +
+      '</div>';
+    });
+    $("security-entries").innerHTML = html;
+  }
+
+  function render() {
+    buildStep1();
+    var entries = getEntries();
+    buildStep2(entries);
+    buildStep3(entries);
+    buildSecurity(entries);
+
+    var showSecurity = securityToggle.checked;
+    securitySection.style.display = showSecurity ? "block" : "none";
+    railSecurity.classList.toggle("rail-hidden", !showSecurity);
+
+    updateProgress();
+  }
+
+  osButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      osButtons.forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+      btn.setAttribute("aria-pressed", "true");
+      currentOS = btn.getAttribute("data-os");
+      render();
+    });
+  });
+
+  gtmToggle.addEventListener("change", render);
+  securityToggle.addEventListener("change", render);
+
+  $("resolve-all-btn").addEventListener("click", function () {
+    getEntries().forEach(function (e) { resolveEntry(e.id); });
+  });
+
+  // ---- copy buttons (delegated — targets are rebuilt dynamically) ----
+  var toast = $("toast");
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1600);
+  }
+  document.addEventListener("click", function (evt) {
+    var btn = evt.target.closest ? evt.target.closest(".copybtn") : null;
+    if (!btn) return;
+    var targetId = btn.getAttribute("data-copy");
+    var text = targetId ? $(targetId).textContent : (btn.getAttribute("data-copy-text") || "");
+    var done = function () {
+      btn.textContent = "Copied";
+      btn.classList.add("copied");
+      showToast("Copied to clipboard");
+      setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // ---- progress tracking (persisted) ----
+  var PROGRESS_KEY = "akamai-staging-guide-progress-v1";
+  function loadProgress() {
+    try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveProgress(p) {
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)); } catch (e) {}
+  }
+  var progress = loadProgress();
+
+  document.querySelectorAll("[data-step]").forEach(function (cb) {
+    var key = cb.getAttribute("data-step");
+    cb.checked = !!progress[key];
+    cb.addEventListener("change", function () {
+      progress[key] = cb.checked;
+      saveProgress(progress);
+      updateProgress();
+    });
+  });
+
+  function updateProgress() {
+    var relevant = ["step1", "step2", "step3", "step4"];
+    if (securityToggle.checked) relevant.push("step5");
+    var done = relevant.filter(function (k) { return progress[k]; }).length;
+    $("progress-label").textContent = done + " / " + relevant.length + " steps";
+    $("progress-fill").style.width = (relevant.length ? (done / relevant.length) * 100 : 0) + "%";
+    document.querySelectorAll("#rail-list li[data-progress]").forEach(function (li) {
+      var k = li.getAttribute("data-progress");
+      li.classList.toggle("done", !!progress[k]);
+    });
+  }
+
+  // ---- nav active-section highlighting ----
+  var sections = Array.prototype.slice.call(document.querySelectorAll("main section.card"));
+  var railItems = document.querySelectorAll("#rail-list li");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var li = document.querySelector('#rail-list li[data-target="' + entry.target.id + '"]');
+        if (!li) return;
+        if (entry.isIntersecting) {
+          railItems.forEach(function (r) { r.classList.remove("active"); });
+          li.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-15% 0px -70% 0px" });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+
+  // ---- theme toggle ----
+  var THEME_KEY = "akamai-staging-guide-theme";
+  function applyTheme(mode) {
+    if (mode === "light" || mode === "dark") {
+      document.documentElement.setAttribute("data-theme", mode);
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  }
+  var savedTheme = null;
+  try { savedTheme = localStorage.getItem(THEME_KEY); } catch (e) {}
+  applyTheme(savedTheme);
+  $("theme-toggle").addEventListener("click", function () {
+    var current = document.documentElement.getAttribute("data-theme");
+    var next = current === "dark" ? "light" : (current === "light" ? null : "dark");
+    applyTheme(next);
+    try {
+      if (next) localStorage.setItem(THEME_KEY, next); else localStorage.removeItem(THEME_KEY);
+    } catch (e) {}
+  });
+
+  $("print-btn").addEventListener("click", function () { window.print(); });
+
+  // ---- live DNS resolution (Google Public DNS over HTTPS) ----
+  function dohLookup(name) {
+    var url = "https://dns.google/resolve?name=" + encodeURIComponent(name) + "&type=A";
+    return fetch(url).then(function (resp) {
+      if (!resp.ok) throw new Error("DNS query failed (" + resp.status + ")");
+      return resp.json();
+    });
+  }
+
+  function formatDohAnswer(name, json) {
+    if (!json.Answer || !json.Answer.length) {
+      return { text: "No records returned for " + name + ".", ips: [] };
+    }
+    var lines = [], ips = [];
+    json.Answer.forEach(function (a) {
+      var recName = String(a.name).replace(/\.$/, "");
+      if (a.type === 5) { lines.push(recName + "   CNAME   " + String(a.data).replace(/\.$/, "") + "   (ttl " + a.TTL + "s)"); }
+      else if (a.type === 1) { lines.push(recName + "   A       " + a.data + "   (ttl " + a.TTL + "s)"); ips.push(a.data); }
+      else { lines.push(recName + "   TYPE" + a.type + "   " + a.data); }
+    });
+    return { text: lines.join("\n"), ips: ips };
+  }
+
+  function setResolving(btn, on) {
+    btn.disabled = on;
+    btn.textContent = on ? "Resolving…" : "Resolve now";
+  }
+
+  document.addEventListener("click", function (evt) {
+    var btn = evt.target.closest ? evt.target.closest(".resolvebtn[data-row]") : null;
+    if (!btn) return;
+    var kind = btn.getAttribute("data-resolve");
+    var rowId = btn.getAttribute("data-row");
+    var hostEl = $("hostname-" + rowId), edgeEl = $("edgehost-" + rowId);
+    if (!hostEl || !edgeEl) return;
+    var host = (hostEl.value || "").trim() || "www.example.com";
+    var edge = (edgeEl.value || "").trim() || "www.example.com.edgekey.net";
+    var stagingHost = stagingEdge(edge);
+    var lookupName, resultId, fillIp;
+    if (kind === "sec1") { lookupName = host; resultId = "dns-result-sec1-" + rowId; fillIp = false; }
+    else { lookupName = stagingHost; resultId = "dns-result-sec2-" + rowId; fillIp = true; }
+
+    var box = $(resultId);
+    setResolving(btn, true);
+    box.hidden = false;
+    box.classList.remove("err");
+    box.textContent = "Looking up " + lookupName + " …";
+
+    dohLookup(lookupName).then(function (json) {
+      var result = formatDohAnswer(lookupName, json);
+      box.textContent = result.text;
+      if (fillIp && result.ips.length) {
+        setEntryIp(rowId, result.ips[0]);
+        render();
+        showToast("Staging IP filled in: " + result.ips[0]);
+      }
+    }).catch(function (err) {
+      box.classList.add("err");
+      box.textContent = "Couldn't resolve automatically (" + err.message + "). Run the command above manually instead — this needs internet access and won't work inside a sandboxed preview.";
+    }).finally(function () {
+      setResolving(btn, false);
+    });
+  });
+
+  // ---- copy full instructions as plain text ----
+  function buildPlainTextGuide() {
+    var entries = getEntries();
+    var lines = [];
+    lines.push("AKAMAI STAGING TEST INSTRUCTIONS");
+    entries.forEach(function (e) {
+      lines.push("Hostname: " + e.host + "   |   Edge hostname: " + e.edge);
+    });
+    lines.push("");
+    lines.push("STEP 1 - Resolve the staging edge server IP");
+    lines.push("Insert -staging right before the final .net in the edge hostname. Suggested tool: nslookup.");
+    entries.forEach(function (e) {
+      var stagingHost = stagingEdge(e.edge);
+      if (entries.length > 1) lines.push("[" + e.host + "]");
+      if (gtmToggle.checked) {
+        lines.push("(GTM/China CDN in use - resolve the production hostname first, note the CNAME it returns, then continue below)");
+        lines.push("nslookup " + e.host);
+      }
+      lines.push("nslookup " + stagingHost);
+    });
+    lines.push("The IP address(es) returned are the staging IPs.");
+    lines.push("");
+    lines.push("STEP 2 - Point your machine at staging");
+    lines.push("Edit hosts file: " + hostsPath());
+    lines.push("Add these lines at the bottom (format: <staging IP>    <production hostname>):");
+    entries.forEach(function (e) {
+      lines.push((e.ip || "<STAGING_IP>") + "    " + e.host);
+    });
+    lines.push("Flush DNS: " + flushCmd());
+    lines.push("Remove these lines once testing is complete.");
+    lines.push("");
+    lines.push("STEP 3 - Confirm you're hitting staging");
+    entries.forEach(function (e) {
+      lines.push("curl -sD - -o /dev/null https://" + e.host + "/");
+    });
+    lines.push("Look for X-Akamai-Staging in the response headers. A value of ESSL or EdgeSuite confirms");
+    lines.push("you're on Akamai's staging network. If it's missing, recheck the hosts entry and staging IP.");
+    lines.push("(Optional) Enhanced Debug needs an auth token from your Akamai account team:");
+    entries.forEach(function (e) {
+      lines.push("curl -sD - -o /dev/null -H \"Akamai-Debug: <ENHANCED_DEBUG_TOKEN>\" https://" + e.host + "/");
+    });
+    lines.push("");
+    lines.push("STEP 4 - Functional testing");
+    lines.push("Test against the real production hostname. Check the site's functionality end to end -");
+    lines.push("what to cover depends on the site itself, so use judgment rather than a fixed checklist.");
+    lines.push("When done: remove the hosts entry, flush DNS again, confirm normal behavior, then activate on production.");
+    if (securityToggle.checked) {
+      lines.push("");
+      lines.push("STEP 5 - Testing the security configuration (App & API Protector)");
+      lines.push("- Security configuration must be activated on staging first.");
+      lines.push("- Avoid testing over VPN.");
+      entries.forEach(function (e) {
+        var stagingHost = stagingEdge(e.edge);
+        var ip = e.ip || "<STAGING_IP>";
+        if (entries.length > 1) lines.push("[" + e.host + "]");
+        lines.push("dig " + e.host + "   (note the CNAME chain it returns)");
+        lines.push("dig " + stagingHost + "   (gives the staging A record / IP)");
+        lines.push("Spoof the hostname: hosts-file entry, or curl -v -H \"Host: " + e.host + "\" \"http://" + ip + "/\"");
+      });
+      lines.push("Test mimicking real production traffic as closely as possible.");
+      lines.push("Once satisfied, activate the security configuration on production.");
+      lines.push("Related: Bot Manager distinguishes helpful bots from harmful ones - no staging test flow of its own.");
+    }
+    lines.push("");
+    lines.push("Sources:");
+    lines.push("https://techdocs.akamai.com/property-mgr/docs/test-https");
+    lines.push("https://techdocs.akamai.com/app-api-protector/docs/test-security-config");
+    lines.push("https://techdocs.akamai.com/bot-manager/docs/welcome");
+    return lines.join("\n");
+  }
+
+  $("copyall-btn").addEventListener("click", function () {
+    var text = buildPlainTextGuide();
+    var done = function () { showToast("Full instructions copied — ready to paste"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+
+  buildRows();
+  render();
+})();
+</script>
+
+</body>
+</html>
